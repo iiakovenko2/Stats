@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">StatPulse</string>
+    <string name="app_tagline">AP Statistics Refresher &amp; Flashcards</string>
+    <string name="auth_headline">Master AP Statistics with Precision</string>
+    <string name="auth_subtitle">Review all 9 College Board units, drill essential formulas and definitions with interactive swipe flashcards, and sync your mastery across devices.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_feature_swipe">Swipe right for Mastered, left for Needs Review</string>
+    <string name="auth_feature_units">Complete refreshers and formula sheets for Units 1–9</string>
+    <string name="auth_feature_sync">Automatic cloud progress sync and custom flashcards</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_flashcards">Flashcards</string>
+    <string name="nav_refresher">Refresher</string>
+    <string name="nav_progress">Progress</string>
+    <string name="action_needs_review">Needs Review</string>
+    <string name="action_mastered">Mastered</string>
+    <string name="action_flip_card">Flip Card</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_add_card">New Card</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_retry">Retry</string>
+    <string name="cd_hero_banner">AP Statistics distribution curves and data visualization illustration</string>
+    <string name="cd_auth_illustration">Fanned AP Statistics flashcards and bell curve illustration</string>
+    <string name="cd_bookmark_card">Bookmark flashcard</string>
+    <string name="cd_unbookmark_card">Remove bookmark</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_edit_card">Edit custom flashcard</string>
+    <string name="cd_delete_card">Delete custom flashcard</string>
+</resources>

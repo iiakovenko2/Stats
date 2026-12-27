@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "UserStudyProfile": {
+      "title": "UserStudyProfile",
+      "description": "Tracks an authenticated learner's AP Statistics study streak and review totals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Short display label for the learner."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Consecutive study days completed."
+        },
+        "totalReviews": {
+          "type": "integer",
+          "description": "Cumulative flashcard reviews logged."
+        },
+        "lastStudiedDay": {
+          "type": "string",
+          "description": "ISO local date (YYYY-MM-DD) of last study activity."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": ["userId", "displayName", "streakDays", "totalReviews", "createdAt", "updatedAt"]
+    },
+    "CardProgress": {
+      "title": "CardProgress",
+      "description": "Per-card mastery status, review count, and bookmark state for a bundled or custom AP Statistics flashcard.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Identifier of the AP Statistics flashcard."
+        },
+        "unitId": {
+          "type": "string",
+          "description": "AP Statistics unit identifier (unit_1 through unit_9)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "NEEDS_REVIEW", "MASTERED"],
+          "description": "Mastery status for spaced review."
+        },
+        "reviewCount": {
+          "type": "integer",
+          "description": "Number of times the learner reviewed this card."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Whether the learner bookmarked this flashcard."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "cardId", "unitId", "status", "reviewCount", "bookmarked", "createdAt", "updatedAt"]
+    },
+    "CustomFlashcard": {
+      "title": "CustomFlashcard",
+      "description": "User-authored AP Statistics formula or concept flashcard.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the card creator."
+        },
+        "unitId": {
+          "type": "string",
+          "description": "AP Statistics unit identifier (unit_1 through unit_9)."
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["FORMULA", "DEFINITION", "CONCEPT", "CALCULATOR"],
+          "description": "Category tag for the flashcard."
+        },
+        "frontTitle": {
+          "type": "string",
+          "description": "Concise title shown on the front of the card."
+        },
+        "frontPrompt": {
+          "type": "string",
+          "description": "Question or statistical prompt shown on the front."
+        },
+        "formula": {
+          "type": "string",
+          "description": "Optional monospace statistical formula or calculator syntax."
+        },
+        "backAnswer": {
+          "type": "string",
+          "description": "Explanation, definition, or derivation on the back."
+        },
+        "examTip": {
+          "type": "string",
+          "description": "Optional AP exam FRQ/MCQ rubric tip."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "unitId", "cardType", "frontTitle", "frontPrompt", "backAnswer", "createdAt", "updatedAt"]
+    },
+    "RefresherProgress": {
+      "title": "RefresherProgress",
+      "description": "Completion and bookmark progress for an AP Statistics content refresher guide.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Identifier of the AP Statistics content refresher topic."
+        },
+        "unitId": {
+          "type": "string",
+          "description": "AP Statistics unit identifier."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the learner marked the refresher guide as read."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Whether the refresher guide is saved for quick access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "topicId", "unitId", "completed", "bookmarked", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserStudyProfile" },
+      "description": "Per-user AP Statistics study profile and streak stats."
+    },
+    "/users/{userId}/card_progress/{cardId}": {
+      "schema": { "$ref": "#/entities/CardProgress" },
+      "description": "Per-user flashcard mastery, needs-review flags, review counts, and bookmarks."
+    },
+    "/users/{userId}/custom_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/CustomFlashcard" },
+      "description": "Per-user custom AP Statistics flashcards."
+    },
+    "/users/{userId}/refresher_progress/{topicId}": {
+      "schema": { "$ref": "#/entities/RefresherProgress" },
+      "description": "Per-user completion and bookmark status for AP Statistics refresher lessons."
+    }
+  }
+}

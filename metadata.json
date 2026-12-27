@@ -1,0 +1,6 @@
+{
+  "name": "StatPulse",
+  "description": "AP Statistics content refresher and interactive flashcards with formulas, definitions, swipe study, mastery tracking, and cloud progress sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

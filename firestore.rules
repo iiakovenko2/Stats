@@ -1,0 +1,195 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity 1: UserStudyProfile
+    function isValidUserStudyProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 36500 &&
+             data.totalReviews is int && data.totalReviews >= 0 && data.totalReviews <= 1000000 &&
+             (!('lastStudiedDay' in data) || (data.lastStudiedDay is string && data.lastStudiedDay.size() <= 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Entity 2: CardProgress
+    function isValidCardProgress(data, userId, cardId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.cardId is string && data.cardId == cardId && isValidId(data.cardId) && data.cardId.size() <= 80 &&
+             data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 40 &&
+             data.status is string && data.status in ['NEW', 'NEEDS_REVIEW', 'MASTERED'] &&
+             data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+             data.bookmarked is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Entity 3: CustomFlashcard
+    function isValidCustomFlashcard(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 40 &&
+             data.cardType is string && data.cardType in ['FORMULA', 'DEFINITION', 'CONCEPT', 'CALCULATOR'] &&
+             data.frontTitle is string && data.frontTitle.size() >= 1 && data.frontTitle.size() <= 140 &&
+             data.frontPrompt is string && data.frontPrompt.size() >= 1 && data.frontPrompt.size() <= 400 &&
+             (!('formula' in data) || (data.formula is string && data.formula.size() <= 240)) &&
+             data.backAnswer is string && data.backAnswer.size() >= 1 && data.backAnswer.size() <= 600 &&
+             (!('examTip' in data) || (data.examTip is string && data.examTip.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Entity 4: RefresherProgress
+    function isValidRefresherProgress(data, userId, topicId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.topicId is string && data.topicId == topicId && isValidId(data.topicId) && data.topicId.size() <= 80 &&
+             data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 40 &&
+             data.completed is bool &&
+             data.bookmarked is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'streakDays', 'totalReviews', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'streakDays', 'totalReviews', 'lastStudiedDay', 'createdAt', 'updatedAt']) &&
+                       isValidUserStudyProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserStudyProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['streakDays', 'totalReviews', 'lastStudiedDay', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'streakDays', 'totalReviews', 'lastStudiedDay', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/card_progress/{cardId}
+      match /card_progress/{cardId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll(['userId', 'cardId', 'unitId', 'status', 'reviewCount', 'bookmarked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cardId', 'unitId', 'status', 'reviewCount', 'bookmarked', 'createdAt', 'updatedAt']) &&
+                         isValidCardProgress(incoming(), userId, cardId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         isValidCardProgress(incoming(), userId, cardId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().cardId == existing().cardId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewCount', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewCount', 'bookmarked', 'unitId', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+      }
+
+      // Subcollection: /users/{userId}/custom_cards/{cardId}
+      match /custom_cards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll(['userId', 'unitId', 'cardType', 'frontTitle', 'frontPrompt', 'backAnswer', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'unitId', 'cardType', 'frontTitle', 'frontPrompt', 'formula', 'backAnswer', 'examTip', 'createdAt', 'updatedAt']) &&
+                         isValidCustomFlashcard(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(cardId) &&
+                         isValidCustomFlashcard(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unitId', 'cardType', 'frontTitle', 'frontPrompt', 'formula', 'backAnswer', 'examTip', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardId);
+      }
+
+      // Subcollection: /users/{userId}/refresher_progress/{topicId}
+      match /refresher_progress/{topicId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(topicId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll(['userId', 'topicId', 'unitId', 'completed', 'bookmarked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'topicId', 'unitId', 'completed', 'bookmarked', 'createdAt', 'updatedAt']) &&
+                         isValidRefresherProgress(incoming(), userId, topicId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(topicId) &&
+                         isValidRefresherProgress(incoming(), userId, topicId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().topicId == existing().topicId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'bookmarked', 'unitId', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(topicId);
+      }
+    }
+  }
+}
